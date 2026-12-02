@@ -415,7 +415,9 @@ components:
             type: GameStateUpdate
             state:
               turn: 1
+              opener: 0
               board: [{ left: 6, right: 6 }]
+              opening_index: 0
               left_end: 6
               right_end: 6
               hand_counts: [6, 7, 7, 7]
@@ -428,7 +430,9 @@ components:
             type: GameStateUpdate
             state:
               turn: 2
+              opener: 0
               board: [{ left: 6, right: 6 }, { left: 6, right: 3 }, { left: 3, right: 3 }]
+              opening_index: 0
               left_end: 6
               right_end: 3
               hand_counts: [4, 2, 0, 5]
@@ -713,6 +717,9 @@ components:
         turn:
           $ref: '#/components/schemas/SeatIndex'
           description: Seat whose move it is.
+        opener:
+          $ref: '#/components/schemas/SeatIndex'
+          description: Seat that took the opening turn of this hand.
         board:
           type: array
           minItems: 0
@@ -722,6 +729,16 @@ components:
           description: >-
             The played chain, physically oriented left to right
             (`left` faces the left-hand neighbour).
+        opening_index:
+          oneOf:
+            - type: integer
+              minimum: 0
+              maximum: 27
+            - type: 'null'
+          description: >-
+            Index of the opening tile in `board`, or `null` while the board is
+            empty. It starts at 0, increments whenever a tile is prepended on
+            the left, and stays unchanged when a tile is appended on the right.
         left_end:
           oneOf:
             - $ref: '#/components/schemas/Pip'
@@ -765,7 +782,7 @@ components:
         score:
           $ref: '#/components/schemas/PublicMatchScore'
       required:
-        [turn, board, left_end, right_end, hand_counts, opening_tile, consecutive_passes, result, score]
+        [turn, opener, board, opening_index, left_end, right_end, hand_counts, opening_tile, consecutive_passes, result, score]
       additionalProperties: false
 
     GameStateUpdate:
