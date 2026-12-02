@@ -163,6 +163,8 @@ pub enum TableSide {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Board {
     chain: Vec<Tile>,
+    /// Position of the opening tile in `chain`; `None` until the first play.
+    opening_index: Option<usize>,
 }
 
 impl Board {
@@ -189,6 +191,13 @@ impl Board {
         &self.chain
     }
 
+    /// Position of the opening tile in [`Board::chain`], or `None` while the
+    /// board is empty. Prepending on the left shifts this index right;
+    /// appending on the right leaves it unchanged.
+    pub fn opening_index(&self) -> Option<usize> {
+        self.opening_index
+    }
+
     pub fn len(&self) -> usize {
         self.chain.len()
     }
@@ -213,6 +222,7 @@ impl Board {
     pub fn play(&mut self, side: Side, tile: Tile) -> Option<()> {
         if self.chain.is_empty() {
             self.chain.push(tile);
+            self.opening_index = Some(0);
             return Some(());
         }
         match side {
@@ -224,6 +234,7 @@ impl Board {
                 // The pip matching `end` must end up on the tile's right side.
                 let oriented = if tile.b == end { tile } else { Tile { a: tile.b, b: tile.a } };
                 self.chain.insert(0, oriented);
+                *self.opening_index.as_mut().expect("non-empty board has an opening tile") += 1;
             }
             Side::Right => {
                 let end = self.right_end().expect("board is not empty");
@@ -1309,9 +1320,17 @@ mod tests {
     #[test]
     fn board_reorients_tiles_and_keeps_ends_consistent() {
         let mut board = Board::default();
+        assert_eq!(board.opening_index(), None);
+
         board.play(Side::Right, Tile::new(3, 4)).expect("empty board");
+        assert_eq!(board.opening_index(), Some(0));
+
         board.play(Side::Left, Tile::new(3, 5)).expect("matches 3");
+        assert_eq!(board.opening_index(), Some(1), "prepending shifts the opening tile right");
+
         board.play(Side::Right, Tile::new(2, 4)).expect("matches 4");
+        assert_eq!(board.opening_index(), Some(1), "appending leaves the opening index unchanged");
+
         // Chain should read 5|3 3|4 4|2 with ends 5 and 2. Orientation:
         // `.a` is the pip facing left (outward on the leftmost tile).
         assert_eq!(board.left_end(), Some(5));

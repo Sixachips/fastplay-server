@@ -80,7 +80,9 @@ All messages are JSON objects with a top-level `"type"` discriminator. The wire 
 Fields visible to all seats:
 
 - `turn` — whose turn it is
+- `opener` — seat that took the opening turn of this hand
 - `board` — played tiles, left-to-right, physically oriented
+- `opening_index` — index of the opening tile in `board` (`null` while empty; increments on left prepends and stays unchanged on right appends)
 - `left_end` / `right_end` — pips at the outer ends of the board (or `null`)
 - `hand_counts` — number of tiles remaining per seat (opponents' hands are hidden)
 - `opening_tile` — while the board is empty, the only tile the opener may lay (the 6–6 on a session's first hand; `null` on later hands)

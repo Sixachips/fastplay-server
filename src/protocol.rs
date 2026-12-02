@@ -190,8 +190,12 @@ pub struct PublicRoomState {
 pub struct PublicGameState {
     /// Seat whose turn it is.
     pub turn: usize,
+    /// Seat that took the opening turn of this hand.
+    pub opener: usize,
     /// Played tiles, left to right, physically oriented.
     pub board: Vec<PublicTile>,
+    /// Position of the opening tile in `board`, or `None` while it is empty.
+    pub opening_index: Option<usize>,
     /// Pip facing the outside of the board's left end.
     pub left_end: Option<u8>,
     /// Pip facing the outside of the board's right end.
@@ -243,7 +247,9 @@ impl From<&MatchScore> for PublicMatchScore {
 pub fn game_state_view(game: &GameState, score: &MatchScore) -> PublicGameState {
     PublicGameState {
         turn: game.turn(),
+        opener: game.opener(),
         board: game.board().chain().iter().copied().map(Into::into).collect(),
+        opening_index: game.board().opening_index(),
         left_end: game.board().left_end(),
         right_end: game.board().right_end(),
         hand_counts: game.hand_counts().map(|c| c as u8),
@@ -421,14 +427,18 @@ mod tests {
         let mut game = GameState::first_hand(tiles);
         let opening = game_state_view(&game, &MatchScore::default());
         assert_eq!(opening.turn, 0, "seat 0 holds 6|6");
+        assert_eq!(opening.opener, 0);
+        assert_eq!(opening.opening_index, None);
         assert_eq!(opening.opening_tile, Some(PublicTile { left: 6, right: 6 }));
 
         game.play(0, game::Tile::new(6, 6), game::Side::Right).expect("opens");
         let view = game_state_view(&game, &MatchScore::default());
         assert_eq!(view.turn, 1, "turn sits at the absolute next seat");
+        assert_eq!(view.opener, 0);
         assert_eq!(view.hand_counts, [6, 7, 7, 7], "only seat 0 lost a tile");
         assert_eq!((view.left_end, view.right_end), (Some(6), Some(6)));
         assert_eq!(view.board.len(), 1);
+        assert_eq!(view.opening_index, Some(0));
         assert_eq!(view.opening_tile, None, "the forced opening is spent");
     }
 
